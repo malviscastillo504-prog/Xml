@@ -1,0 +1,25 @@
+name: Renovar Token Automatico
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar herramientas
+        run: pip install requests
+      - name: Ejecutar buscador de token
+        run: python script.py
+      - name: Guardar lista actualizada
+        run: |
+          git config user.name "Bot"
+          git config user.email "bot@github.com"
+          git add al.dat
+          git commit -m "Token renovado" || exit 0
+          git push

@@ -1,55 +1,53 @@
 import re
-import requests
+from playwright.sync_api import sync_playwright
 
-# Pon aquí el nombre del canal y la URL específica de ESE canal (no la portada)
+# Pon aquí los canales con su URL exacta (/canales/nombre-del-canal/)
 CANALES = {
-    "ESPN": "https://deporflix.co",
-    "ESPN 2": "https://deporflix.co",
-    # Añade aquí los demás canales siguiendo el mismo formato
+    "ESPN": "https://deporflix.co/canales/espn/",
+    # Para agregar más canales, copia la URL de cada uno desde Chrome y ponla aquí abajo:
+    # "ESPN 2": "https://deporflix.co",
+    # "DSports": "https://deporflix.co",
 }
 
-headers = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-        " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    ),
-    "Referer": "https://deporflix.co/",
-}
+with sync_playwright() as p:
+  browser = p.chromium.launch(headless=True)
+  context = browser.new_context(
+      user_agent=(
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+          " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      )
+  )
 
+  with open("al.dat", "w", encoding="utf-8") as archivo:
+    archivo.write("#EXTM3U\n")
 
-def buscar_m3u8(url, referer):
-  try:
-    h = headers.copy()
-    h["Referer"] = referer
-    html = requests.get(url, headers=h, timeout=10).text
+    for nombre, url_canal in CANALES.items():
+      enlace_capturado = None
+      referer_capturado = url_canal
 
-    # 1. Busca el enlace .m3u8 directamente en la página
-    m3u8 = re.findall(r'https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*', html)
-    if m3u8:
-      return m3u8[0], url
+      page = context.new_page()
 
-    # 2. Si no está ahí, busca los reproductores incrustados (iframes) y entra a revisar adentro
-    iframes = re.findall(r'<iframe[^>]+src=["\']([^"\']+)["\']', html, re.I)
-    for iframe_url in iframes:
-      if iframe_url.startswith("//"):
-        iframe_url = "https:" + iframe_url
-      if iframe_url.startswith("http"):
-        sub_html = requests.get(iframe_url, headers=h, timeout=10).text
-        sub_m3u8 = re.findall(
-            r'https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*', sub_html
-        )
-        if sub_m3u8:
-          return sub_m3u8[0], iframe_url
-  except Exception:
-    pass
-  return None, None
+      # Escucha todas las peticiones de red del reproductor hasta atrapar el .m3u8 con token
+      def interceptar_peticion(request):
+        nonlocal enlace_capturado, referer_capturado
+        if ".m3u8" in request.url and not enlace_capturado:
+          enlace_capturado = request.url
+          referer_capturado = request.headers.get("referer", url_canal)
 
+      page.on("request", interceptar_peticion)
 
-with open("al.dat", "w", encoding="utf-8") as archivo:
-  archivo.write("#EXTM3U\n")
-  for nombre, url_canal in CANALES.items():
-    enlace_final, origen = buscar_m3u8(url_canal, "https://deporflix.co/")
-    if enlace_final:
-      archivo.write(f"#EXTINF:-1, {nombre}\n")
-      archivo.write(f"#EXTVLCOPT:http-referrer={origen}\n")
-      archivo.write(enlace_final + "\n")
+      try:
+        page.goto(url_canal, wait_until="domcontentloaded", timeout=25000)
+        # Espera unos segundos a que cargue la OPCIÓN 1 y el reproductor pida el video
+        page.wait_for_timeout(8000)
+
+        if enlace_capturado:
+          archivo.write(f"#EXTINF:-1, {nombre}\n")
+          archivo.write(f"#EXTVLCOPT:http-referrer={referer_capturado}\n")
+          archivo.write(enlace_capturado + "\n")
+      except Exception:
+        pass
+      finally:
+        page.close()
+
+  browser.close()

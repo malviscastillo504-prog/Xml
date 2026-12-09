@@ -1,12 +1,9 @@
-import re
 from playwright.sync_api import sync_playwright
 
-# Pon aquí los canales con su URL exacta (/canales/nombre-del-canal/)
+BASE = "https://deporflix.co"
+
 CANALES = {
-    "ESPN": "https://deporflix.co/canales/espn/",
-    # Para agregar más canales, copia la URL de cada uno desde Chrome y ponla aquí abajo:
-    # "ESPN 2": "https://deporflix.co",
-    # "DSports": "https://deporflix.co",
+    "ESPN": BASE + "/canales/espn/",
 }
 
 with sync_playwright() as p:
@@ -22,32 +19,29 @@ with sync_playwright() as p:
     archivo.write("#EXTM3U\n")
 
     for nombre, url_canal in CANALES.items():
-      enlace_capturado = None
-      referer_capturado = url_canal
-
+      captura = []
       page = context.new_page()
 
-      # Escucha todas las peticiones de red del reproductor hasta atrapar el .m3u8 con token
-      def interceptar_peticion(request):
-        nonlocal enlace_capturado, referer_capturado
-        if ".m3u8" in request.url and not enlace_capturado:
-          enlace_capturado = request.url
-          referer_capturado = request.headers.get("referer", url_canal)
+      def interceptar(request):
+        if ".m3u8" in request.url and not captura:
+          ref = request.headers.get("referer", url_canal)
+          captura.append((request.url, ref))
 
-      page.on("request", interceptar_peticion)
+      page.on("request", interceptar)
 
       try:
         page.goto(url_canal, wait_until="domcontentloaded", timeout=25000)
-        # Espera unos segundos a que cargue la OPCIÓN 1 y el reproductor pida el video
         page.wait_for_timeout(8000)
 
-        if enlace_capturado:
+        if captura:
+          enlace_final, referer_final = captura[0]
           archivo.write(f"#EXTINF:-1, {nombre}\n")
-          archivo.write(f"#EXTVLCOPT:http-referrer={referer_capturado}\n")
-          archivo.write(enlace_capturado + "\n")
+          archivo.write(f"#EXTVLCOPT:http-referrer={referer_final}\n")
+          archivo.write(enlace_final + "\n")
       except Exception:
         pass
       finally:
         page.close()
 
   browser.close()
+

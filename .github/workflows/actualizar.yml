@@ -12,8 +12,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Instalar herramientas
-        run: pip install requests
+      - name: Instalar herramientas y navegador
+        run: |
+          pip install playwright
+          playwright install chromium
       - name: Ejecutar buscador de token
         run: python script.py
       - name: Guardar lista actualizada

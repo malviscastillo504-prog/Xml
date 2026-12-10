@@ -1,0 +1,87 @@
+{
+    "pagina": "https://deporflix.co/canales/espn/",
+    "titulo": "Ver ESPN Online en vivo y en directo. - Deporflix",
+    "url_final": "https://deporflix.co/canales/espn/",
+    "opciones_detectadas": [
+        {
+            "tipo": "A",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": "DirecTV Sports"
+        },
+        {
+            "tipo": "A",
+            "texto": "📺Canales En Vivo"
+        },
+        {
+            "tipo": "A",
+            "texto": "Web alterna 2"
+        },
+        {
+            "tipo": "A",
+            "texto": "Telegram"
+        },
+        {
+            "tipo": "BUTTON",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": ""
+        },
+        {
+            "tipo": "IFRAME",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": "Reportar"
+        },
+        {
+            "tipo": "A",
+            "texto": "Deporte"
+        },
+        {
+            "tipo": "A",
+            "texto": "Facebook"
+        },
+        {
+            "tipo": "A",
+            "texto": "Twitter"
+        },
+        {
+            "tipo": "A",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": "Inicio"
+        },
+        {
+            "tipo": "A",
+            "texto": "Películas"
+        },
+        {
+            "tipo": "A",
+            "texto": "ESPN"
+        },
+        {
+            "tipo": "A",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": ""
+        },
+        {
+            "tipo": "A",
+            "texto": ""
+        }
+    ]
+}

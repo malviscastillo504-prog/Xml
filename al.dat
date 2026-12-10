@@ -1,3 +1,4 @@
 #EXTM3U
 #EXTINF:-1, ESPN
-https://deporflix.co/canales/espn/
+#EXTVLCOPT:http-referrer=https://la18hd.su/
+https://dglvz29s.fubo18.com/espn/mono.m3u8?token=6facd3f4676674d98f0e3ca42ec3c24d9503b1a9-c6-1796883367-1796865367

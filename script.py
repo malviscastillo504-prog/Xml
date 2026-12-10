@@ -1,47 +1,68 @@
+
 from playwright.sync_api import sync_playwright
+import json
+import time
 
-BASE = "https://deporflix.co"
-
-CANALES = {
-    "ESPN": BASE + "/canales/espn/",
-}
+URL = "https://deporflix.co/canales/espn/"
 
 with sync_playwright() as p:
-  browser = p.chromium.launch(headless=True)
-  context = browser.new_context(
-      user_agent=(
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-          " (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-      )
-  )
+    browser = p.chromium.launch(headless=True)
 
-  with open("al.dat", "w", encoding="utf-8") as archivo:
-    archivo.write("#EXTM3U\n")
+    page = browser.new_page()
 
-    for nombre, url_canal in CANALES.items():
-      captura = []
-      page = context.new_page()
+    try:
+        page.goto(
+            URL,
+            wait_until="domcontentloaded",
+            timeout=60000
+        )
 
-      def interceptar(request):
-        if ".m3u8" in request.url and not captura:
-          ref = request.headers.get("referer", url_canal)
-          captura.append((request.url, ref))
+        page.wait_for_timeout(10000)
 
-      page.on("request", interceptar)
+        resultado = {
+            "pagina": URL,
+            "titulo": page.title(),
+            "url_final": page.url,
+            "opciones_detectadas": []
+        }
 
-      try:
-        page.goto(url_canal, wait_until="domcontentloaded", timeout=25000)
-        page.wait_for_timeout(8000)
+        # Inspeccionar los elementos visibles de la página
+        elementos = page.locator(
+            "button, iframe, a, video"
+        )
 
-        if captura:
-          enlace_final, referer_final = captura[0]
-          archivo.write(f"#EXTINF:-1, {nombre}\n")
-          archivo.write(f"#EXTVLCOPT:http-referrer={referer_final}\n")
-          archivo.write(enlace_final + "\n")
-      except Exception:
-        pass
-      finally:
-        page.close()
+        for i in range(elementos.count()):
+            elemento = elementos.nth(i)
 
-  browser.close()
+            try:
+                if elemento.is_visible():
+                    resultado["opciones_detectadas"].append({
+                        "tipo": elemento.evaluate(
+                            "(el) => el.tagName"
+                        ),
+                        "texto": elemento.inner_text(
+                            timeout=2000
+                        ) if elemento.evaluate(
+                            "(el) => el.tagName !== 'VIDEO' && el.tagName !== 'IFRAME'"
+                        ) else ""
+                    })
+            except Exception:
+                continue
 
+        with open(
+            "resultado.json",
+            "w",
+            encoding="utf-8"
+        ) as archivo:
+            json.dump(
+                resultado,
+                archivo,
+                ensure_ascii=False,
+                indent=4
+            )
+
+    except Exception as error:
+        print("Error:", error)
+
+    finally:
+        browser.close()

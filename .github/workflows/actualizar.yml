@@ -8,24 +8,31 @@ on:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
 
-      - name: Instalar herramientas y navegador
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Playwright
         run: |
           pip install playwright
-          playwright install chromium
+          playwright install --with-deps chromium
 
-      - name: Ejecutar buscador de token
+      - name: Ejecutar script
         run: python -u script.py
 
-      - name: Guardar lista actualizada
+      - name: Guardar cambios
         run: |
           git config user.name "Bot"
           git config user.email "bot@github.com"
           git add al.dat
-          git commit -m "Token renovado" || exit 0
+          git commit -m "Actualizar archivo" || echo "Sin cambios"
           git push

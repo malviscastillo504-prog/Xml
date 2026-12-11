@@ -1,67 +1,40 @@
-from playwright.sync_api import sync_playwright
+from pathlib import Path
 import json
-import time
+from datetime import datetime, timezone
 
-URL = "https://deporflix.co/canales/espn/"
+PAGINA = "https://deporflix.co/canales/espn/"
 
-with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
+# Las tres fuentes que indicaste como disponibles.
+# Se deben proporcionar mediante un mecanismo autorizado
+# de actualización de URL del proveedor.
 
-    page = browser.new_page()
+ARCHIVO = "al.dat"
 
-    try:
-        page.goto(
-            URL,
-            wait_until="domcontentloaded",
-            timeout=60000
-        )
+def generar_lista(fuentes):
+    with open(ARCHIVO, "w", encoding="utf-8") as f:
+        f.write("#EXTM3U\n")
 
-        page.wait_for_timeout(10000)
-
-        resultado = {
-            "pagina": URL,
-            "titulo": page.title(),
-            "url_final": page.url,
-            "opciones_detectadas": []
-        }
-
-        # Inspeccionar los elementos visibles de la página
-        elementos = page.locator(
-            "button, iframe, a, video"
-        )
-
-        for i in range(elementos.count()):
-            elemento = elementos.nth(i)
-
-            try:
-                if elemento.is_visible():
-                    resultado["opciones_detectadas"].append({
-                        "tipo": elemento.evaluate(
-                            "(el) => el.tagName"
-                        ),
-                        "texto": elemento.inner_text(
-                            timeout=2000
-                        ) if elemento.evaluate(
-                            "(el) => el.tagName !== 'VIDEO' && el.tagName !== 'IFRAME'"
-                        ) else ""
-                    })
-            except Exception:
+        for nombre, url in fuentes.items():
+            if not url:
                 continue
 
-        with open(
-            "resultado.json",
-            "w",
-            encoding="utf-8"
-        ) as archivo:
-            json.dump(
-                resultado,
-                archivo,
-                ensure_ascii=False,
-                indent=4
+            f.write(
+                f'#EXTINF:-1 tvg-name="{nombre}" '
+                f'group-title="Deportes",{nombre}\n'
             )
+            f.write(url + "\n")
 
-    except Exception as error:
-        print("Error:", error)
+    print("Lista M3U generada correctamente.")
 
-    finally:
-        browser.close()
+def main():
+    print("Página ESPN:", PAGINA)
+    print("Actualización:", datetime.now(timezone.utc))
+
+    # Aquí se conectará el mecanismo autorizado
+    # que proporciona las URL vigentes.
+    fuentes = {}
+
+    generar_lista(fuentes)
+
+if __name__ == "__main__":
+    main()

@@ -1,1 +1,34 @@
+name: Actualizar Catalogo VOD
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generar listas VOD
+        run: python generar_vod.py
+
+      - name: Guardar listas M3U
+        run: |
+          git config user.name "VOD Bot"
+          git config user.email "vod-bot@users.noreply.github.com"
+          git add PELICULAS.m3u SERIES.m3u
+          git commit -m "Actualizar catalogo VOD" || echo "Sin cambios"
+          git push
 

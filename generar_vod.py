@@ -2,30 +2,29 @@ import json
 from pathlib import Path
 
 def generar_m3u(nombre, categoria):
-    archivo = Path(nombre)
-    archivo.write_text("#EXTM3U\n", encoding="utf-8")
+    datos = json.loads(
+        Path("catalogo.json").read_text(encoding="utf-8")
+    )
 
-    catalogo = Path("catalogo.json")
+    with open(nombre, "w", encoding="utf-8") as f:
+        f.write("#EXTM3U\n")
 
-    if not catalogo.exists():
-        print("No existe catalogo.json")
-        return
-
-    datos = json.loads(catalogo.read_text(encoding="utf-8"))
-
-    with archivo.open("a", encoding="utf-8") as f:
         for item in datos.get(categoria, []):
             titulo = item.get("titulo", "Sin título")
-            enlace = item.get("url", "")
+            url = item.get("url", "")
             grupo = item.get("categoria", categoria)
+            imagen = item.get("imagen", "")
 
-            if enlace.startswith(("https://", "http://")):
-                f.write(
-                    f'#EXTINF:-1 group-title="{grupo}",{titulo}\n'
-                    f'{enlace}\n'
-                )
+            if not url.startswith(("https://", "http://")):
+                continue
 
-    print(f"Lista creada: {nombre}")
+            f.write(
+                f'#EXTINF:-1 tvg-logo="{imagen}" '
+                f'group-title="{grupo}",{titulo}\n'
+            )
+            f.write(url + "\n")
+
+    print(f"Creado: {nombre}")
 
 generar_m3u("PELICULAS.m3u", "peliculas")
 generar_m3u("SERIES.m3u", "series")
